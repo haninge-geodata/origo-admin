@@ -1,22 +1,13 @@
-import { DashboardDto, LayerDto } from "@/shared/interfaces/dtos";
-import { DBLayerBase, layerModel } from "@/models/layer.model";
+import { DashboardDto } from "@/shared/interfaces/dtos";
+import { layerModel } from "@/models/layer.model";
+import { LinkResourceModel } from "@/models";
 import { MapInstanceService } from "./mapInstance.service";
-import { LayerService } from "./layer.service";
-import { LinkResourceService } from "./linkResource.service";
-import { createLayerMapper } from "@/utils/layerMapperFactory";
 
 class DashboardService {
   private mapInstanceService: MapInstanceService;
-  private layersService: LayerService<DBLayerBase, LayerDto>;
-  private linkResourceService: LinkResourceService;
 
   constructor() {
     this.mapInstanceService = new MapInstanceService();
-    const mapper = createLayerMapper("ALL");
-    const toDtoMethod = mapper.toDto.bind(mapper);
-    const toDBModelMethod = mapper.toDBModel.bind(mapper);
-    this.layersService = new LayerService<DBLayerBase, LayerDto>(layerModel, toDtoMethod, toDBModelMethod);
-    this.linkResourceService = new LinkResourceService();
   }
 
   private buildSwaggerUrl(): string | undefined {
@@ -37,11 +28,14 @@ class DashboardService {
   }
 
   async findAll(id: string): Promise<DashboardDto> {
-    let maps = await this.mapInstanceService.findAll();
+    // The layers and sources are only counted, there is no need to read them.
+    const [maps, nrOfLayers, nrOfSources] = await Promise.all([
+      this.mapInstanceService.findAll(),
+      layerModel.countDocuments(),
+      LinkResourceModel.countDocuments(),
+    ]);
     let publishedMaps = maps.filter((map) => map.isPublished);
     let unPublished = maps.filter((map) => !map.isPublished);
-    let nrOfLayers = (await this.layersService.findAll()).length;
-    let nrOfSources = (await this.linkResourceService.findAll()).length;
 
     const dashboard: DashboardDto = {
       publishedMaps: publishedMaps.length,

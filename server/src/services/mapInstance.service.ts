@@ -24,6 +24,17 @@ import { linkResourceMapper } from "@/mappers/";
 import StyleSchemaMapper from "@/mappers/styleSchemaMapper";
 import { updateProxyCache } from "@/utils/proxyUtils";
 
+interface MapInstanceSummary {
+  _id: mongoose.Types.ObjectId;
+  title: string;
+  name: string;
+  abstract?: string;
+  isPublic?: boolean;
+  layers: number;
+  controls: number;
+  settings: string;
+}
+
 class MapInstanceService {
   private repository: Repository<DBMapInstance>;
   private publishedRepository: Repository<DBPublishedMap>;
@@ -58,17 +69,41 @@ class MapInstanceService {
     let response = await this.repository.find(id);
     return this.instanceMapper.toDto(response);
   }
+  // Reads only what the list shows. Loading whole map instances and every published version (each with its
+  // full map config) made the list slow with many maps, and slower with every publish.
   async findAll(): Promise<MapInstanceListItemDto[]> {
-    let response = await this.repository.findAll();
-    let allPublished = await this.publishedRepository.findAll();
-    const publishedIds = new Set(allPublished.map((p) => p.mapInstanceId.toString()));
-    return response.map((item) => ({
-      ...this.listItemMapper.toDto(item),
-      isPublished: publishedIds.has(item._id.toString()),
-      publishedUrl: publishedIds.has(item._id.toString())
-        ? `${process.env.MAPINSTANCE_ROUTE_PATH}/${item.name}/published/latest`
-        : "",
-    }));
+    const [items, published] = await Promise.all([
+      MapInstanceModel.aggregate<MapInstanceSummary>([
+        {
+          $project: {
+            title: 1,
+            name: 1,
+            abstract: 1,
+            isPublic: 1,
+            layers: { $size: { $ifNull: ["$instance.layers", []] } },
+            controls: { $size: { $ifNull: ["$instance.controls", []] } },
+            settings: { $ifNull: ["$instance.settings.title", ""] },
+          },
+        },
+      ]),
+      PublishedMapModel.distinct("mapInstanceId"),
+    ]);
+    const publishedIds = new Set(published.map((id) => id.toString()));
+    return items.map((item) => {
+      const isPublished = publishedIds.has(item._id.toString());
+      return {
+        id: item._id.toHexString(),
+        title: item.title,
+        name: item.name,
+        abstract: item.abstract,
+        isPublic: item.isPublic ?? false,
+        layers: item.layers,
+        settings: item.settings,
+        controls: item.controls,
+        isPublished,
+        publishedUrl: isPublished ? `${process.env.MAPINSTANCE_ROUTE_PATH}/${item.name}/published/latest` : "",
+      };
+    });
   }
 
   async getPreview(id: string): Promise<PublishedMapConfigDto> {
