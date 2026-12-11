@@ -12,7 +12,7 @@ import { DashboardDto } from "@/shared/interfaces/dtos";
 
 export default function Dashboard() {
     const queryKey = 'dashboard';
-    const { data } = useQuery({ queryKey: [queryKey], queryFn: () => service.fetchAll() as any as DashboardDto });
+    const { data } = useQuery({ queryKey: [queryKey], queryFn: () => service.fetchSummary() });
 
     return (
         <main className={styles.main}>
