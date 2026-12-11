@@ -8,6 +8,11 @@ class ExtendedMapInstanceController extends BaseController<MapInstanceService> {
     super(service);
   }
 
+  async getSummaries(req: Request, res: Response): Promise<void> {
+      const items = await (this.service as any).findSummaries();
+      res.json(items);
+  }
+
   async getPreview(req: Request, res: Response): Promise<void> {
       const id = req.params.id;
       const preview = await (this.service as any).getPreview(id);

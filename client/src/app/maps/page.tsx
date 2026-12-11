@@ -19,7 +19,7 @@ import envStore from "@/stores/Environment";
 export default function Page() {
     const queryKey = 'maps';
     const queryClient = useQueryClient();
-    const { data = [], isLoading, error } = useQuery({ queryKey: [queryKey], queryFn: () => service.fetchList() });
+    const { data = [], isLoading, error } = useQuery({ queryKey: [queryKey], queryFn: () => service.fetchSummaries() });
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [toBeDeteledId, setToBeDeletedId] = useState<string | null>(null);
     const [toBePublishedId, setToBePublishedId] = useState<string | null>(null);
