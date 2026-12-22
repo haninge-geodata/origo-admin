@@ -17,6 +17,15 @@ export const checkPermission = (requiredPermission: string) => {
       return res.status(401).json({ error: "Invalid token" });
     }
 
+    try {
+      if (!decodedToken.tid || !(await TokenUtils.isActive(decodedToken.tid))) {
+        return res.status(401).json({ error: "Token expired or revoked" });
+      }
+    } catch (error) {
+      console.error(`[${new Date().toISOString()}] Could not check access token: ${error}`);
+      return res.status(500).json({ error: "Could not check token" });
+    }
+
     if (decodedToken.permissions.includes("*")) {
       return next();
     }

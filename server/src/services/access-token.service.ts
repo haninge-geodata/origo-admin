@@ -49,6 +49,7 @@ class AccessTokenService {
     let token = await this.repository.find(id);
     token.isValid = false;
     await this.repository.update(id, token);
+    TokenUtils.forget(token.tokenId);
   }
 }
 
