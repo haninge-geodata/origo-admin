@@ -23,6 +23,9 @@ const publishedMapSchema = new mongoose.Schema<DBPublishedMap>({
   map: { type: Object, required: true },
 });
 
+// Finding which maps are published and listing a map's versions, newest first.
+publishedMapSchema.index({ mapInstanceId: 1, publishedDate: -1 });
+
 const PublishedMapModel = mongoose.model<DBPublishedMap>("PublishedMap", publishedMapSchema);
 
 export { DBPublishedMap, PublishedMapModel, publishedMapSchema };

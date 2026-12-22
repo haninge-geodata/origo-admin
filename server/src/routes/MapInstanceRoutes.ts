@@ -45,6 +45,13 @@ router.get(`/${route}/:id/published/list`, (req, res) =>
 );
 
 /**
+ * @route GET /${route}/summary
+ * @description Get all map instances as list items, the same as GET /${route} but faster with many maps
+ * @returns {MapInstanceListItemDto[]}
+ */
+router.get(`/${route}/summary`, (req, res) => controller.getSummaries(req, res));
+
+/**
  * @route GET /${route}/:id
  * @description Get a specific map instance
  * @param {string} id - The map instance ID

@@ -24,6 +24,17 @@ import { linkResourceMapper } from "@/mappers/";
 import StyleSchemaMapper from "@/mappers/styleSchemaMapper";
 import { updateProxyCache } from "@/utils/proxyUtils";
 
+interface MapInstanceSummary {
+  _id: mongoose.Types.ObjectId;
+  title: string;
+  name: string;
+  abstract?: string;
+  isPublic?: boolean;
+  layers: number;
+  controls: number;
+  settings?: string;
+}
+
 class MapInstanceService {
   private repository: Repository<DBMapInstance>;
   private publishedRepository: Repository<DBPublishedMap>;
@@ -69,6 +80,45 @@ class MapInstanceService {
         ? `${process.env.MAPINSTANCE_ROUTE_PATH}/${item.name}/published/latest`
         : "",
     }));
+  }
+
+  // The same list as findAll, without loading whole map instances and every published version (each with
+  // its full map config), which made it slow with many maps and slower with every publish.
+  async findSummaries(): Promise<MapInstanceListItemDto[]> {
+    const [items, published] = await Promise.all([
+      MapInstanceModel.aggregate<MapInstanceSummary>([
+        {
+          $project: {
+            title: 1,
+            name: 1,
+            abstract: 1,
+            isPublic: 1,
+            // Same values as the list item mapper: 0 without an array, "" without settings and no
+            // title (left out) when the settings have none.
+            layers: { $cond: [{ $isArray: "$instance.layers" }, { $size: "$instance.layers" }, 0] },
+            controls: { $cond: [{ $isArray: "$instance.controls" }, { $size: "$instance.controls" }, 0] },
+            settings: { $cond: [{ $ifNull: ["$instance.settings", false] }, "$instance.settings.title", ""] },
+          },
+        },
+      ]),
+      PublishedMapModel.distinct("mapInstanceId"),
+    ]);
+    const publishedIds = new Set(published.map((id) => id.toString()));
+    return items.map((item) => {
+      const isPublished = publishedIds.has(item._id.toString());
+      return {
+        id: item._id.toHexString(),
+        title: item.title,
+        name: item.name,
+        abstract: item.abstract,
+        isPublic: item.isPublic ?? false,
+        layers: item.layers,
+        settings: item.settings as string,
+        controls: item.controls,
+        isPublished,
+        publishedUrl: isPublished ? `${process.env.MAPINSTANCE_ROUTE_PATH}/${item.name}/published/latest` : "",
+      };
+    });
   }
 
   async getPreview(id: string): Promise<PublishedMapConfigDto> {

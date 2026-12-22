@@ -71,7 +71,7 @@ export default function Page(props: { params: Promise<{ id: string }> }) {
 
     //Map instances
     const mapInstanceKey = "mapInstances";
-    const { data: mapInstanceData } = useQuery({ queryKey: [mapInstanceKey], queryFn: () => mapInstanceService.fetchAll() });
+    const { data: mapInstanceData } = useQuery({ queryKey: [mapInstanceKey], queryFn: () => mapInstanceService.fetchSummaries() });
     const [selectedMapInstanceRows, setSelectedMapInstanceRows] = useState<DataRow[]>([]);
     const [mapInstanceTableData, setMapInstanceTableData] = useState<TableData>();
 

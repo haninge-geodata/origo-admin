@@ -14,6 +14,14 @@ class MapInstanceService extends BaseApiService<MapInstanceDto> {
     });
   }
 
+  async fetchSummaries(): Promise<MapInstanceListItemDto[]> {
+    const restClient = await this.getRestClient();
+    return this.executeWithEvents(async () => {
+      const response = await restClient.get<MapInstanceListItemDto[]>(`${this.resourcePath}/summary`);
+      return response;
+    });
+  }
+
   async fetchPreview(id: string): Promise<PublishedMapConfigDto> {
     const restClient = await this.getRestClient();
     return this.executeWithEvents(async () => {

@@ -1,6 +1,7 @@
 import { DashboardDto, LayerDto } from "@/shared/interfaces/dtos";
 import { DBLayerBase, layerModel } from "@/models/layer.model";
 import { MapInstanceService } from "./mapInstance.service";
+import { LinkResourceModel } from "@/models";
 import { LayerService } from "./layer.service";
 import { LinkResourceService } from "./linkResource.service";
 import { createLayerMapper } from "@/utils/layerMapperFactory";
@@ -53,6 +54,23 @@ class DashboardService {
     };
 
     return dashboard;
+  }
+
+  // The same as findAll, with the faster map list, and the layers and sources counted instead of loaded.
+  async findSummary(): Promise<DashboardDto> {
+    const [maps, nrOfLayers, nrOfSources] = await Promise.all([
+      this.mapInstanceService.findSummaries(),
+      layerModel.countDocuments(),
+      LinkResourceModel.countDocuments(),
+    ]);
+    return {
+      publishedMaps: maps.filter((map) => map.isPublished).length,
+      unPublishedMaps: maps.filter((map) => !map.isPublished).length,
+      layers: nrOfLayers,
+      sources: nrOfSources,
+      mapInstances: maps,
+      swaggerUri: this.buildSwaggerUrl(),
+    };
   }
 }
 

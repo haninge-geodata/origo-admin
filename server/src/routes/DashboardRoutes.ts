@@ -10,6 +10,13 @@ const router = createSecureRouter(route);
  */
 router.get(`/${route}`, (req, res) => controller.getAll(req, res));
 
+/**
+ * @route GET /${route}/summary
+ * @description The same as GET /${route}, but faster with many maps
+ * @returns {DashboardDto}
+ */
+router.get(`/${route}/summary`, (req, res) => controller.getSummary(req, res));
+
 RouteRegistry.registerRoutes(router, route);
 
 export default router;
